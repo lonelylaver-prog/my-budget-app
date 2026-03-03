@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Budget AI — Трекер расходов</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Budget">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="screen">
+    <div class="app">
+      <header class="app-header app-header--balance">
+        <div class="header-main">
+          <div class="header-title">
+            <p class="greeting" id="greeting">Добрый день!</p>
+            <span class="app-badge">Потрачено</span>
+            <h1 class="app-total" id="totalForDay">0.00</h1>
+            <span class="app-subtitle">
+              Траты за сегодня: <span id="todaySpentValue">0.00</span>
+            </span>
+          </div>
+          <div class="header-period">
+            <select id="periodSelect" class="pill-select">
+              <option value="day">Сегодня</option>
+              <option value="week">Неделя</option>
+              <option value="month">Месяц</option>
+            </select>
+            <input type="date" id="filterDate" class="pill-date">
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <!-- HOME VIEW -->
+        <div class="view view--home active" data-view="home">
+          <section class="card card-compact budget-block" id="budgetBlock">
+            <div class="budget-header">
+              <span class="budget-badge">🎯 Цель</span>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" id="budgetProgressFill"></div>
+              </div>
+            </div>
+            <p class="budget-caption" id="budgetCaption">Осталось потратить: <span id="budgetRemaining">—</span></p>
+          </section>
+
+          <section class="insights-strip" aria-label="Инсайты">
+            <div class="insights-scroll" id="insightsScroll"></div>
+          </section>
+
+          <section class="card card-compact last-operations-card">
+            <div class="list-header">
+              <h2 class="section-title">Последние операции</h2>
+            </div>
+            <div class="last-operations-list" id="lastOperationsList"></div>
+            <button type="button" class="btn btn--link" id="showAllHistory">Показать все</button>
+          </section>
+        </div>
+
+        <!-- HISTORY VIEW -->
+        <div class="view" data-view="history">
+          <section class="card card-compact">
+            <div class="list-header">
+              <h2 class="section-title">История расходов</h2>
+              <button type="button" id="clearAll" class="link-button">Очистить все</button>
+            </div>
+            <div class="search-row">
+              <input
+                type="search"
+                id="historySearch"
+                class="search-input"
+                placeholder="Поиск по дате, сумме, категории, комментарию"
+              >
+            </div>
+            <div class="cards-container" id="expenseTable">
+              <div id="expenseList"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ANALYTICS VIEW -->
+        <div class="view" data-view="analytics">
+          <section class="card card-compact">
+            <h2 class="section-title">Центр аналитики</h2>
+            <div class="stats-grid stats-grid--analytics">
+              <div class="stat-item">
+                <span class="stat-label">Всего за период</span>
+                <span id="totalAmountStat" class="stat-value">0.00</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Среднее в день</span>
+                <span id="avgPerDayStat" class="stat-value">0.00</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Топ-категория</span>
+                <span id="topCategoryStat" class="stat-value">—</span>
+              </div>
+            </div>
+          </section>
+          <section class="card card-compact">
+            <h2 class="section-title small">Расходы по категориям</h2>
+            <div class="chart-block">
+              <canvas id="categoryChartCanvasFull"></canvas>
+            </div>
+          </section>
+          <section class="card card-compact">
+            <h2 class="section-title small">Расходы по дням</h2>
+            <div class="chart-block">
+              <canvas id="dailyChartCanvasFull"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- AI ASSISTANT VIEW -->
+        <div class="view" data-view="ai">
+          <section class="card card-compact ai-header-card">
+            <h2 class="section-title">🤖 ИИ Помощник</h2>
+            <p class="ai-subtitle">Умные советы по вашим тратам</p>
+          </section>
+          <div class="ai-cards" id="aiCardsContainer">
+            <div class="insight-card insight-card--top" id="aiCardTopCategory">
+              <span class="insight-card__label">Топ категория</span>
+              <p class="insight-card__text" id="aiTextTopCategory">Загружаю...</p>
+            </div>
+            <div class="insight-card insight-card--anomaly" id="aiCardAnomaly">
+              <span class="insight-card__label">Аномалия</span>
+              <p class="insight-card__text" id="aiTextAnomaly">Загружаю...</p>
+            </div>
+            <div class="insight-card insight-card--advice" id="aiCardAdvice">
+              <span class="insight-card__label">Совет</span>
+              <p class="insight-card__text" id="aiTextAdvice">Загружаю...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div class="view" data-view="settings">
+          <section class="card card-compact">
+            <h2 class="section-title">Настройки</h2>
+            <div class="settings-row">
+              <label for="monthlyLimit" class="settings-label">🎯 Месячный лимит</label>
+              <input type="number" id="monthlyLimit" class="settings-input" min="0" step="100" placeholder="Например, 50000">
+            </div>
+            <p class="settings-hint">Сумма в рублях. Лимит используется для прогресса на главной и советов ИИ.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Floating action button + modal toggle (CSS-only) -->
+    <input type="checkbox" id="expenseModalToggle" class="modal-toggle">
+    <label for="expenseModalToggle" class="fab-add">Добавить расход</label>
+
+    <div class="modal">
+      <label for="expenseModalToggle" class="modal-backdrop"></label>
+      <div class="modal-content card">
+        <div class="modal-header">
+          <h2 class="section-title">Новый расход</h2>
+          <label for="expenseModalToggle" class="icon-btn close-btn" aria-label="Закрыть">✕</label>
+        </div>
+        <form id="expenseForm" class="form">
+          <div class="form-row full">
+            <label for="amount">Сумма</label>
+            <input type="number" id="amount" min="0" step="0.01" required placeholder="0.00">
+          </div>
+          <div class="form-row full">
+            <label>Категория</label>
+            <input type="hidden" id="category" name="category" value="">
+            <div class="category-grid" id="categoryGrid"></div>
+          </div>
+          <div class="form-row">
+            <label for="date">Дата</label>
+            <input type="date" id="date" required>
+          </div>
+          <div class="form-row full">
+            <label for="comment">Комментарий</label>
+            <textarea id="comment" rows="2" placeholder="Например: обед в кафе"></textarea>
+          </div>
+          <div class="form-actions">
+            <label for="expenseModalToggle" class="btn ghost">Отмена</label>
+            <button type="submit" class="btn primary">Сохранить</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bottom navigation -->
+    <nav class="bottom-nav">
+      <button type="button" class="bottom-nav__item is-active" data-nav="home">
+        <span class="bottom-nav__icon">🏠</span>
+        <span class="bottom-nav__label">Главная</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-nav="history">
+        <span class="bottom-nav__icon">📜</span>
+        <span class="bottom-nav__label">История</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-nav="analytics">
+        <span class="bottom-nav__icon">📊</span>
+        <span class="bottom-nav__label">Аналитика</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-nav="ai">
+        <span class="bottom-nav__icon">🤖</span>
+        <span class="bottom-nav__label">ИИ</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-nav="settings">
+        <span class="bottom-nav__icon">⚙️</span>
+        <span class="bottom-nav__label">Настройки</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
